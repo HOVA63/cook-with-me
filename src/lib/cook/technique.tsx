@@ -173,6 +173,7 @@ export function TechniqueGuide({ kind, target }: { kind: Technique; target?: str
   const info = INFO[kind];
   const [mode, setMode] = useState<"watch" | "practice">("watch");
   const [cuts, setCuts] = useState(0);
+  const [tipsOpen, setTipsOpen] = useState(false);
 
   useEffect(() => {
     if (mode !== "watch") return;
@@ -258,7 +259,14 @@ export function TechniqueGuide({ kind, target }: { kind: Technique; target?: str
         </p>
       )}
 
-      <ul className="tips">
+      <button
+        className="tips-toggle btn ghost small"
+        aria-expanded={tipsOpen}
+        onClick={() => setTipsOpen((open) => !open)}
+      >
+        {tipsOpen ? "Hide tips" : "Tips"}
+      </button>
+      <ul className={tipsOpen ? "tips open" : "tips"}>
         {info.tips.map((t) => (
           <li key={t}>{t}</li>
         ))}

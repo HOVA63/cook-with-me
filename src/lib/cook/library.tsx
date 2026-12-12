@@ -1,5 +1,5 @@
 import { createLibrary } from "@openuidev/react-lang";
-import { CookFlow, Ingredient, Intake, Loading, Notice, Pantry, Recipe, Step } from "./components";
+import { CookFlow, Dish, DishIdeas, Ingredient, Intake, Loading, Notice, Pantry, Recipe, Step } from "./components";
 
 /**
  * What the model is allowed to draw. This is the library the spec and the system prompt come from.
@@ -8,7 +8,7 @@ import { CookFlow, Ingredient, Intake, Loading, Notice, Pantry, Recipe, Step } f
 export const library = createLibrary({
   id: "cook-with-me",
   root: "CookFlow",
-  components: [CookFlow, Recipe, Pantry, Ingredient, Step],
+  components: [CookFlow, Recipe, Pantry, Ingredient, Step, DishIdeas, Dish],
 });
 
 /**
@@ -18,5 +18,5 @@ export const library = createLibrary({
 export const appLibrary = createLibrary({
   id: "cook-with-me-app",
   root: "CookFlow",
-  components: [CookFlow, Recipe, Pantry, Ingredient, Step, Intake, Loading, Notice],
+  components: [CookFlow, Recipe, Pantry, Ingredient, Step, DishIdeas, Dish, Intake, Loading, Notice],
 });

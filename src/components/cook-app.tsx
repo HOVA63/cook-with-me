@@ -1,11 +1,12 @@
 "use client";
 
 import { createParser, Renderer } from "@openuidev/react-lang";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
-import { SeedContext } from "@/lib/cook/context";
+import { SeedContext, SessionContext, type SavedSession, type SessionSnapshot } from "@/lib/cook/context";
 import { appLibrary } from "@/lib/cook/library";
 import { DEMO_PROGRAM, INTAKE_PROGRAM, loadingProgram, noticeProgram } from "@/lib/cook/programs";
+import type { TimerState, Timers } from "@/lib/cook/use-timers";
 
 /** Matches the marker the API appends after a mid-stream failure. */
 const ERROR_MARK = "\u0000ERROR:";
@@ -13,7 +14,8 @@ const ERROR_MARK = "\u0000ERROR:";
 type CookRequest =
   | { mode: "search"; query: string }
   | { mode: "paste"; text: string }
-  | { mode: "adapt"; have: string[]; missing: string[]; previous: string };
+  | { mode: "adapt"; have: string[]; missing: string[]; previous: string }
+  | { mode: "suggest"; have: string[] };
 
 interface HostEvent {
   type: string;
@@ -22,20 +24,150 @@ interface HostEvent {
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
+const SESSION_KEY = "cwm:session";
+let cachedSessionText: string | null | undefined;
+let cachedSession: SavedSession | null = null;
+const sessionSubscribers = new Set<() => void>();
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isStage(value: unknown): value is SavedSession["stage"] {
+  return value === "recipe" || value === "pantry" || value === "outline" || value === "cook";
+}
+
+function isTimerState(value: unknown): value is TimerState {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.total === "number" &&
+    Number.isFinite(value.total) &&
+    typeof value.remaining === "number" &&
+    Number.isFinite(value.remaining) &&
+    typeof value.running === "boolean" &&
+    (value.endsAt === null || (typeof value.endsAt === "number" && Number.isFinite(value.endsAt))) &&
+    (!value.running || typeof value.endsAt === "number") &&
+    typeof value.done === "boolean" &&
+    (value.alarmDismissed === undefined || typeof value.alarmDismissed === "boolean")
+  );
+}
+
+function isTimers(value: unknown): value is Timers {
+  return (
+    isRecord(value) &&
+    Object.entries(value).every(([index, timer]) => /^\d+$/.test(index) && isTimerState(timer))
+  );
+}
+
+function isSavedSession(value: unknown): value is SavedSession {
+  return (
+    isRecord(value) &&
+    typeof value.program === "string" &&
+    value.program.length > 0 &&
+    isStage(value.stage) &&
+    typeof value.stepIndex === "number" &&
+    Number.isInteger(value.stepIndex) &&
+    value.stepIndex >= 0 &&
+    Array.isArray(value.have) &&
+    value.have.every((name) => typeof name === "string") &&
+    isTimers(value.timers) &&
+    typeof value.recipeTitle === "string" &&
+    value.recipeTitle.length > 0 &&
+    typeof value.savedAt === "number" &&
+    Number.isFinite(value.savedAt)
+  );
+}
+
+function getSavedSessionSnapshot(): SavedSession | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const stored = window.localStorage.getItem(SESSION_KEY);
+    if (stored === cachedSessionText) return cachedSession;
+    cachedSessionText = stored;
+    cachedSession = null;
+    if (!stored) return cachedSession;
+
+    const parsed: unknown = JSON.parse(stored);
+    if (isSavedSession(parsed)) cachedSession = parsed;
+    else console.warn("Ignoring an invalid saved cooking session.");
+    return cachedSession;
+  } catch (error) {
+    console.error("Could not read the saved cooking session.", error);
+    return null;
+  }
+}
+
+function subscribeToSavedSession(onChange: () => void) {
+  const onStorage = () => {
+    cachedSessionText = undefined;
+    onChange();
+  };
+  sessionSubscribers.add(onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    sessionSubscribers.delete(onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function notifySessionSubscribers() {
+  sessionSubscribers.forEach((onChange) => onChange());
+}
+
+function writeSavedSession(session: SavedSession) {
+  try {
+    const serialized = JSON.stringify(session);
+    window.localStorage.setItem(SESSION_KEY, serialized);
+    cachedSessionText = serialized;
+    cachedSession = session;
+    notifySessionSubscribers();
+  } catch (error) {
+    console.error("Could not save the cooking session.", error);
+  }
+}
+
+function removeSavedSession() {
+  try {
+    window.localStorage.removeItem(SESSION_KEY);
+    cachedSessionText = null;
+    cachedSession = null;
+    notifySessionSubscribers();
+  } catch (error) {
+    console.error("Could not clear the saved cooking session.", error);
+  }
+}
+
 export default function CookApp() {
   // The landing screen, the loader and every error are OpenUI programs too: OpenUI draws every screen.
   const [program, setProgram] = useState(INTAKE_PROGRAM);
   const [streaming, setStreaming] = useState(false);
   const [generation, setGeneration] = useState(0);
   const [seed, setSeed] = useState<string[]>([]);
+  const savedSession = useSyncExternalStore(subscribeToSavedSession, getSavedSessionSnapshot, () => null);
   const current = useRef("");
   const abort = useRef<AbortController | null>(null);
+
+  const saveSession = useCallback(
+    (snapshot: SessionSnapshot) => {
+      const saved: SavedSession = { ...snapshot, program, savedAt: Date.now() };
+      writeSavedSession(saved);
+    },
+    [program],
+  );
+
+  const clearSession = useCallback(() => {
+    removeSavedSession();
+  }, []);
 
   const parser = useMemo(() => createParser(appLibrary.toJSONSchema(), "CookFlow"), []);
   const isUsable = useCallback(
     (text: string) => {
       const result = parser.parse(text);
-      return result.root !== null && result.root.typeName === "CookFlow" && result.meta.errors.length === 0;
+      return (
+        result.root !== null &&
+        (result.root.typeName === "CookFlow" || result.root.typeName === "DishIdeas") &&
+        result.meta.errors.length === 0
+      );
     },
     [parser],
   );
@@ -123,6 +255,11 @@ export default function CookApp() {
           if (text) void run({ mode: "paste", text }, "Reading your recipe", "Splitting it into ingredients and steps.");
           break;
         }
+        case "suggest_dishes": {
+          const have = strings(p.have);
+          if (have.length) void run({ mode: "suggest", have }, "Looking in your fridge", "Finding a few dishes from what you have.");
+          break;
+        }
         case "adapt_recipe": {
           if (!current.current) {
             // A sample recipe has no model behind it to rework.
@@ -143,6 +280,7 @@ export default function CookApp() {
           current.current = "";
           setStreaming(false);
           setSeed([]);
+          clearSession();
           show(DEMO_PROGRAM);
           break;
         case "restart":
@@ -150,24 +288,52 @@ export default function CookApp() {
           current.current = "";
           setStreaming(false);
           setSeed([]);
+          clearSession();
           show(INTAKE_PROGRAM);
+          break;
+        case "resume":
+          if (!savedSession) break;
+          if (!isUsable(savedSession.program)) {
+            clearSession();
+            show(noticeProgram("Couldn't resume that recipe", "The saved recipe is incomplete. Start a new one instead.", "Back to start"));
+            break;
+          }
+          abort.current?.abort();
+          current.current = savedSession.program === DEMO_PROGRAM ? "" : savedSession.program;
+          setStreaming(false);
+          setSeed(savedSession.have);
+          show(savedSession.program);
           break;
         default:
           break;
       }
     },
-    [run, show],
+    [clearSession, isUsable, run, savedSession, show],
+  );
+
+  const initialSession = savedSession?.program === program ? savedSession : null;
+  const sessionContext = useMemo(
+    () => ({
+      initialSession,
+      savedSession,
+      canSave: !streaming,
+      saveSession,
+      clearSession,
+    }),
+    [initialSession, savedSession, streaming, saveSession, clearSession],
   );
 
   return (
     <SeedContext.Provider value={{ have: seed }}>
-      <Renderer
-        key={generation}
-        response={program}
-        library={appLibrary}
-        isStreaming={streaming}
-        onAction={(event) => onAction(event as unknown as HostEvent)}
-      />
+      <SessionContext.Provider value={sessionContext}>
+        <Renderer
+          key={generation}
+          response={program}
+          library={appLibrary}
+          isStreaming={streaming}
+          onAction={(event) => onAction(event as unknown as HostEvent)}
+        />
+      </SessionContext.Provider>
     </SeedContext.Provider>
   );
 }

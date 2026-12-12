@@ -15,7 +15,7 @@ export const maxDuration = 60;
 const ERROR_MARK = "\n\u0000ERROR:";
 
 interface CookRequest {
-  mode?: "search" | "paste" | "adapt";
+  mode?: "search" | "paste" | "adapt" | "suggest";
   query?: string;
   text?: string;
   have?: string[];
@@ -105,6 +105,15 @@ async function buildPrompt(body: CookRequest, apiKey: string, signal: AbortSigna
         `They do not have: ${missing.join(", ") || "(nothing)"}.`,
         "Use substitutes from what they have, drop what they lack when the dish still works, and keep the dish close to the original.",
         `Current session:\n<recipe>\n${previous}\n</recipe>`,
+      ].join("\n\n");
+    }
+    case "suggest": {
+      const have = list(body.have);
+      if (have.length === 0) return json("List a few ingredients you have.", 400);
+      return [
+        "Suggest exactly three distinct, practical dishes the person can make with the ingredients they have.",
+        `Available ingredients: ${have.join(", ")}.`,
+        "Return a DishIdeas root with exactly three Dish cards. Each card needs a dish name, one food emoji, a short appetizing pitch, and a missing list of only a few useful extra ingredients. Prefer dishes where most ingredients are already available.",
       ].join("\n\n");
     }
     default:
