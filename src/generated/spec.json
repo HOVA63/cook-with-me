@@ -6,8 +6,8 @@
       "description": "The whole cooking session and the root of every answer. It shows the recipe overview, a separate ingredient check, the step plan, then one cooking step at a time with its main visual, timer, and controls. Steps are in cooking order."
     },
     "Recipe": {
-      "signature": "Recipe(title: string, blurb: string, servings: number, totalTime: string, difficulty: \"easy\" | \"medium\" | \"hard\", emoji?: string)",
-      "description": "The recipe's title card: name, one-line pitch, servings, total time as text like '35 min', difficulty, and one emoji for the dish."
+      "signature": "Recipe(title: string, blurb: string, servings: number, totalTime: string, difficulty: \"easy\" | \"medium\" | \"hard\", emoji?: string, calories?: number, carbs?: number, protein?: number, fiber?: number)",
+      "description": "The recipe's title card: name, one-line pitch, servings, total time as text like '35 min', difficulty, one emoji for the dish, and estimated per-serving calories (kcal), carbs (g), protein (g), and fiber (g), rounded to sensible whole numbers."
     },
     "Pantry": {
       "signature": "Pantry(ingredients: Ingredient[])",
@@ -27,7 +27,7 @@
     },
     "Dish": {
       "signature": "Dish(name: string, emoji: string, pitch: string, missing: string[])",
-      "description": "One possible dish for the person's available ingredients. name is the dish to search for, emoji is one food emoji, pitch is a short description, and missing lists a few extra ingredients they may need. Include a button that starts a recipe search."
+      "description": "One possible dish for the person's available ingredients. name is the dish to search for, emoji is one food emoji, pitch is a short description, and missing lists a few extra ingredients they may need. A food photo is looked up automatically from the dish name; include a button that starts a recipe search."
     }
   },
   "schema": {
@@ -116,6 +116,18 @@
           },
           "emoji": {
             "type": "string"
+          },
+          "calories": {
+            "type": "number"
+          },
+          "carbs": {
+            "type": "number"
+          },
+          "protein": {
+            "type": "number"
+          },
+          "fiber": {
+            "type": "number"
           }
         },
         "required": [
@@ -126,7 +138,7 @@
           "difficulty"
         ],
         "additionalProperties": false,
-        "description": "The recipe's title card: name, one-line pitch, servings, total time as text like '35 min', difficulty, and one emoji for the dish."
+        "description": "The recipe's title card: name, one-line pitch, servings, total time as text like '35 min', difficulty, one emoji for the dish, and estimated per-serving calories (kcal), carbs (g), protein (g), and fiber (g), rounded to sensible whole numbers."
       },
       "Pantry": {
         "type": "object",
@@ -266,7 +278,7 @@
           "missing"
         ],
         "additionalProperties": false,
-        "description": "One possible dish for the person's available ingredients. name is the dish to search for, emoji is one food emoji, pitch is a short description, and missing lists a few extra ingredients they may need. Include a button that starts a recipe search."
+        "description": "One possible dish for the person's available ingredients. name is the dish to search for, emoji is one food emoji, pitch is a short description, and missing lists a few extra ingredients they may need. A food photo is looked up automatically from the dish name; include a button that starts a recipe search."
       }
     }
   },
@@ -276,6 +288,7 @@
     "additionalRules": [
       "For a recipe request, start with `root = CookFlow(recipe, pantry, [step1, step2, ...])`, then define every name it uses. For a request to suggest dishes from ingredients, start with `root = DishIdeas([dish1, dish2, dish3])` and define exactly three Dish cards.",
       "When suggesting dishes, use only ingredients the person listed as available as the main ingredients. Each Dish needs a realistic name, one food emoji, a short useful pitch, and a missing list containing only a few extra ingredients they may need.",
+      "For every Recipe, include estimated per-serving calories (kcal), carbs (g), protein (g), and fiber (g), rounded to sensible whole numbers. Treat these as approximate estimates, not exact medical or dietary advice.",
       "Write 4 to 12 steps in true cooking order. One action per step. Put each distinct knife job in its own step.",
       "Set timerSeconds on any step that has the cook wait or cook for a duration (boil, simmer, bake, rest, marinate, chill). Use seconds, e.g. 540 for 9 minutes. For a range, use the lower end. Leave it null otherwise.",
       "Set technique only for knife work (slice, dice, mince, chop, julienne) and set target to the food being cut, e.g. \"garlic\". Never use technique for anything else.",
@@ -288,7 +301,7 @@
       "If the request is not about food, still answer with a CookFlow for the closest sensible dish."
     ],
     "examples": [
-      "root = CookFlow(recipe, pantry, [s1, s2, s3, s4])\nrecipe = Recipe(\"Garlic Butter Spaghetti\", \"Glossy, savoury pasta in twenty minutes.\", 2, \"20 min\", \"easy\", \"🍝\")\npantry = Pantry([i1, i2, i3, i4, i5, i6])\ni1 = Ingredient(\"spaghetti\", \"200 g\", false, null, 200, \"g\")\ni2 = Ingredient(\"garlic\", \"4 cloves\", false, null, 4, \"cloves\")\ni3 = Ingredient(\"butter\", \"3 tbsp\", false, \"or olive oil\", 3, \"tbsp\")\ni4 = Ingredient(\"salt\", \"to taste\")\ni5 = Ingredient(\"parmesan\", \"30 g, grated\", true, \"or any hard cheese\")\ni6 = Ingredient(\"parsley\", \"a small handful\", true)\ns1 = Step(\"Mince the garlic\", \"Peel the cloves and mince them finely so they melt into the butter.\", null, \"mince\", \"garlic\", [\"garlic\"], \"A pinch of salt on the board keeps the garlic from sticking to the knife.\")\ns2 = Step(\"Boil the pasta\", \"Cook the spaghetti in well-salted boiling water until it still has a little bite.\", 540, null, null, [\"spaghetti\", \"salt\"], \"Save a mug of the cooking water before you drain.\", \"The pasta is tender with a slight bite, and the water is bubbling steadily.\", \"The pot and steam are hot; lift the lid away from you.\", \"Set out the butter and parsley while the pasta cooks.\")\ns3 = Step(\"Melt the butter\", \"Melt the butter over low heat and stir in the garlic until it smells sweet, not brown.\", 90, null, null, [\"butter\", \"garlic\"])\ns4 = Step(\"Toss and serve\", \"Toss the drained pasta in the pan with a splash of pasta water until glossy. Top with parmesan and parsley.\", null, null, null, [\"parmesan\", \"parsley\"])"
+      "root = CookFlow(recipe, pantry, [s1, s2, s3, s4])\nrecipe = Recipe(\"Garlic Butter Spaghetti\", \"Glossy, savoury pasta in twenty minutes.\", 2, \"20 min\", \"easy\", \"🍝\", 520, 67, 16, 3)\npantry = Pantry([i1, i2, i3, i4, i5, i6])\ni1 = Ingredient(\"spaghetti\", \"200 g\", false, null, 200, \"g\")\ni2 = Ingredient(\"garlic\", \"4 cloves\", false, null, 4, \"cloves\")\ni3 = Ingredient(\"butter\", \"3 tbsp\", false, \"or olive oil\", 3, \"tbsp\")\ni4 = Ingredient(\"salt\", \"to taste\")\ni5 = Ingredient(\"parmesan\", \"30 g, grated\", true, \"or any hard cheese\")\ni6 = Ingredient(\"parsley\", \"a small handful\", true)\ns1 = Step(\"Mince the garlic\", \"Peel the cloves and mince them finely so they melt into the butter.\", null, \"mince\", \"garlic\", [\"garlic\"], \"A pinch of salt on the board keeps the garlic from sticking to the knife.\")\ns2 = Step(\"Boil the pasta\", \"Cook the spaghetti in well-salted boiling water until it still has a little bite.\", 540, null, null, [\"spaghetti\", \"salt\"], \"Save a mug of the cooking water before you drain.\", \"The pasta is tender with a slight bite, and the water is bubbling steadily.\", \"The pot and steam are hot; lift the lid away from you.\", \"Set out the butter and parsley while the pasta cooks.\")\ns3 = Step(\"Melt the butter\", \"Melt the butter over low heat and stir in the garlic until it smells sweet, not brown.\", 90, null, null, [\"butter\", \"garlic\"])\ns4 = Step(\"Toss and serve\", \"Toss the drained pasta in the pan with a splash of pasta water until glossy. Top with parmesan and parsley.\", null, null, null, [\"parmesan\", \"parsley\"])"
     ]
   }
 }

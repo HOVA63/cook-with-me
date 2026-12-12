@@ -16,7 +16,7 @@ export function noticeProgram(title: string, message: string, actionLabel?: stri
 
 /** A ready-made recipe, used by "Try a sample" so the app can be shown with no network at all. */
 export const DEMO_PROGRAM = `root = CookFlow(recipe, pantry, [s1, s2, s3, s4, s5, s6])
-recipe = Recipe("Shakshuka", "Eggs poached in a spiced tomato and pepper sauce. One pan, thirty minutes.", 2, "30 min", "easy", "🍳")
+recipe = Recipe("Shakshuka", "Eggs poached in a spiced tomato and pepper sauce. One pan, thirty minutes.", 2, "30 min", "easy", "🍳", 310, 18, 19, 5)
 pantry = Pantry([i1, i2, i3, i4, i5, i6, i7, i8])
 i1 = Ingredient("olive oil", "3 tbsp", false, "or any cooking oil")
 i2 = Ingredient("onion", "1 medium")

@@ -390,12 +390,34 @@ kbd {
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  padding: 18px;
+  padding: 0 0 18px;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--card);
   box-shadow: 0 8px 22px rgba(76, 52, 31, 0.06);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.dish-card-photo {
+  position: relative;
+  display: grid;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f3d9b7, #e8b99a);
+}
+.dish-card-photo.fallback {
+  background: linear-gradient(135deg, #f8e9c9, #f6d5c7);
+}
+.dish-card-photo-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dish-card > :not(.dish-card-photo) {
+  margin-right: 18px;
+  margin-left: 18px;
 }
 .dish-card:hover {
   transform: translateY(-2px);
@@ -753,6 +775,39 @@ kbd {
   min-height: 40px;
   padding: 6px 10px;
   border-radius: 50%;
+}
+.nutrition-toggle {
+  margin-top: 12px;
+}
+.nutrition-panel {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+.nutrition-panel > p {
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.nutrition-panel dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.nutrition-panel dl > div {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--sage-wash);
+}
+.nutrition-panel dt {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.nutrition-panel dd {
+  margin-top: 3px;
+  font-weight: 700;
 }
 .swap {
   padding: 0 14px 12px 54px;
@@ -1514,6 +1569,12 @@ kbd {
     background: linear-gradient(135deg, #58402f, #49342f);
   }
   .recipe-photo.fallback {
+    background: linear-gradient(135deg, #51402d, #49332f);
+  }
+  .dish-card-photo {
+    background: linear-gradient(135deg, #58402f, #49342f);
+  }
+  .dish-card-photo.fallback {
     background: linear-gradient(135deg, #51402d, #49332f);
   }
   .done-photo {

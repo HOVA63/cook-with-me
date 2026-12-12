@@ -9,6 +9,7 @@ export const promptOptions: PromptOptions = {
   additionalRules: [
     "For a recipe request, start with `root = CookFlow(recipe, pantry, [step1, step2, ...])`, then define every name it uses. For a request to suggest dishes from ingredients, start with `root = DishIdeas([dish1, dish2, dish3])` and define exactly three Dish cards.",
     "When suggesting dishes, use only ingredients the person listed as available as the main ingredients. Each Dish needs a realistic name, one food emoji, a short useful pitch, and a missing list containing only a few extra ingredients they may need.",
+    "For every Recipe, include estimated per-serving calories (kcal), carbs (g), protein (g), and fiber (g), rounded to sensible whole numbers. Treat these as approximate estimates, not exact medical or dietary advice.",
     "Write 4 to 12 steps in true cooking order. One action per step. Put each distinct knife job in its own step.",
     "Set timerSeconds on any step that has the cook wait or cook for a duration (boil, simmer, bake, rest, marinate, chill). Use seconds, e.g. 540 for 9 minutes. For a range, use the lower end. Leave it null otherwise.",
     "Set technique only for knife work (slice, dice, mince, chop, julienne) and set target to the food being cut, e.g. \"garlic\". Never use technique for anything else.",
@@ -22,7 +23,7 @@ export const promptOptions: PromptOptions = {
   ],
   examples: [
     `root = CookFlow(recipe, pantry, [s1, s2, s3, s4])
-recipe = Recipe("Garlic Butter Spaghetti", "Glossy, savoury pasta in twenty minutes.", 2, "20 min", "easy", "🍝")
+recipe = Recipe("Garlic Butter Spaghetti", "Glossy, savoury pasta in twenty minutes.", 2, "20 min", "easy", "🍝", 520, 67, 16, 3)
 pantry = Pantry([i1, i2, i3, i4, i5, i6])
 i1 = Ingredient("spaghetti", "200 g", false, null, 200, "g")
 i2 = Ingredient("garlic", "4 cloves", false, null, 4, "cloves")

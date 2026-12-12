@@ -129,7 +129,7 @@ function useDishImage(title: string, enabled = true) {
 export const Recipe = defineComponent({
   name: "Recipe",
   description:
-    "The recipe's title card: name, one-line pitch, servings, total time as text like '35 min', difficulty, and one emoji for the dish.",
+    "The recipe's title card: name, one-line pitch, servings, total time as text like '35 min', difficulty, one emoji for the dish, and estimated per-serving calories (kcal), carbs (g), protein (g), and fiber (g), rounded to sensible whole numbers.",
   props: z.object({
     title: z.string(),
     blurb: z.string(),
@@ -137,10 +137,21 @@ export const Recipe = defineComponent({
     totalTime: z.string(),
     difficulty: z.enum(["easy", "medium", "hard"]),
     emoji: z.string().optional(),
+    calories: z.number().optional(),
+    carbs: z.number().optional(),
+    protein: z.number().optional(),
+    fiber: z.number().optional(),
   }),
   component: function RecipeView({ props }) {
     const { servings, setServings } = useCook();
     const { imageUrl, onImageError } = useDishImage(props.title);
+    const [showNutrition, setShowNutrition] = useState(false);
+    const nutrition = [
+      { label: "Calories", value: props.calories, unit: "kcal" },
+      { label: "Carbs", value: props.carbs, unit: "g" },
+      { label: "Protein", value: props.protein, unit: "g" },
+      { label: "Fiber", value: props.fiber, unit: "g" },
+    ];
 
     return (
       <header className="recipe-hero">
@@ -180,6 +191,31 @@ export const Recipe = defineComponent({
               +
             </button>
           </div>
+          <button
+            type="button"
+            className="btn ghost nutrition-toggle"
+            aria-expanded={showNutrition}
+            aria-controls="recipe-nutrition"
+            onClick={() => setShowNutrition((shown) => !shown)}
+          >
+            {showNutrition ? "Hide nutrition" : "Nutrition"}
+          </button>
+          <section
+            className="nutrition-panel"
+            id="recipe-nutrition"
+            aria-label="Estimated nutrition per serving"
+            hidden={!showNutrition}
+          >
+            <p>Approximate amounts per serving</p>
+            <dl>
+              {nutrition.map(({ label, value, unit }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{typeof value === "number" ? `${Math.round(value)} ${unit}` : "Not available"}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
         </div>
       </header>
     );
@@ -517,7 +553,7 @@ export const Step = defineComponent({
 export const Dish = defineComponent({
   name: "Dish",
   description:
-    "One possible dish for the person's available ingredients. name is the dish to search for, emoji is one food emoji, pitch is a short description, and missing lists a few extra ingredients they may need. Include a button that starts a recipe search.",
+    "One possible dish for the person's available ingredients. name is the dish to search for, emoji is one food emoji, pitch is a short description, and missing lists a few extra ingredients they may need. A food photo is looked up automatically from the dish name; include a button that starts a recipe search.",
   props: z.object({
     name: z.string(),
     emoji: z.string(),
@@ -526,10 +562,25 @@ export const Dish = defineComponent({
   }),
   component: function DishView({ props }) {
     const trigger = useTriggerAction();
+    const { imageUrl, onImageError } = useDishImage(props.name);
     return (
       <article className="dish-card">
+        <div className={cx("dish-card-photo", !imageUrl && "fallback")}>
+          {imageUrl ? (
+            <Image
+              className="dish-card-photo-image"
+              src={imageUrl}
+              alt={`${props.name} dish`}
+              fill
+              sizes="(max-width: 720px) 100vw, 33vw"
+              unoptimized
+              onError={onImageError}
+            />
+          ) : (
+            <span className="dish-emoji" aria-hidden="true">{props.emoji}</span>
+          )}
+        </div>
         <div className="dish-card-heading">
-          <span className="dish-emoji" aria-hidden="true">{props.emoji}</span>
           <h2>{props.name}</h2>
         </div>
         <p>{props.pitch}</p>
