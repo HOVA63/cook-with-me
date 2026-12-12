@@ -160,6 +160,7 @@ export const Recipe = defineComponent({
               {props.emoji || "🍳"}
             </span>
           )}
+          <span className="recipe-photo-label">Tonight&rsquo;s recipe</span>
         </div>
         <div className="recipe-text">
           <h1>{props.title}</h1>
@@ -468,23 +469,27 @@ export const Step = defineComponent({
           {seconds > 0 ? <TimerPanel index={stepIndex} seconds={seconds} /> : null}
         </div>
 
-        {props.checkpoint ? (
-          <aside className="step-callout checkpoint">
-            <strong>Ready when</strong>
-            <p>{props.checkpoint}</p>
-          </aside>
-        ) : null}
-        {props.warning ? (
-          <aside className="step-callout warning">
-            <strong>Safety</strong>
-            <p>{props.warning}</p>
-          </aside>
-        ) : null}
-        {props.meanwhile ? (
-          <aside className="step-callout meanwhile">
-            <strong>Meanwhile</strong>
-            <p>{props.meanwhile}</p>
-          </aside>
+        {props.checkpoint || props.warning || props.meanwhile ? (
+          <div className="step-callouts">
+            {props.checkpoint ? (
+              <aside className="step-callout checkpoint">
+                <strong>Ready when</strong>
+                <p>{props.checkpoint}</p>
+              </aside>
+            ) : null}
+            {props.warning ? (
+              <aside className="step-callout warning">
+                <strong>Safety</strong>
+                <p>{props.warning}</p>
+              </aside>
+            ) : null}
+            {props.meanwhile ? (
+              <aside className="step-callout meanwhile">
+                <strong>Meanwhile</strong>
+                <p>{props.meanwhile}</p>
+              </aside>
+            ) : null}
+          </div>
         ) : null}
 
         {needed.length > 0 ? (
